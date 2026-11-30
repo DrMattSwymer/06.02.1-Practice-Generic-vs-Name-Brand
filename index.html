@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generic vs. Name Brand Consumer Challenge</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --bg:#f5f7fb;
+      --card:#fff;
+      --text:#202939;
+      --muted:#667085;
+      --border:#d8dee9;
+      --accent:#3157c8;
+      --accent-soft:#eef2ff;
+      --good:#19733f;
+      --good-bg:#effbf3;
+      --bad:#b42318;
+      --bad-bg:#fff1f0;
+      --warn:#7a5b00;
+      --shadow:0 8px 24px rgba(31,41,55,.08);
+      --radius:16px;
+    }
+
+    * { box-sizing:border-box; }
+
+    body {
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:Arial, Helvetica, sans-serif;
+      line-height:1.45;
+    }
+
+    .app {
+      max-width:1500px;
+      margin:0 auto;
+      padding:28px 20px 56px;
+    }
+
+    .hero, .card {
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+
+    .hero {
+      padding:26px;
+      border-top:7px solid var(--accent);
+      background:linear-gradient(135deg,#fff 0%,#eef2ff 100%);
+    }
+
+    h1 {
+      margin:0 0 8px;
+      font-size:clamp(1.8rem,3vw,2.4rem);
+    }
+
+    h2 { margin:0; }
+
+    .muted { color:var(--muted); }
+
+    .notice {
+      margin-top:16px;
+      padding:12px 14px;
+      background:#fffbea;
+      border:1px solid #eadb94;
+      border-radius:12px;
+      color:#5d4b00;
+    }
+
+    .toolbar {
+      display:grid;
+      grid-template-columns:minmax(250px,1fr) auto auto;
+      gap:12px;
+      align-items:end;
+      margin-top:20px;
+    }
+
+    label {
+      display:block;
+      margin-bottom:6px;
+      font-weight:700;
+    }
+
+    input, select, button { font:inherit; }
+
+    input, select {
+      width:100%;
+      min-height:46px;
+      padding:10px 11px;
+      border:1px solid #b9c2d0;
+      border-radius:10px;
+      background:#fff;
+      color:var(--text);
+      outline:none;
+    }
+
+    input:focus, select:focus {
+      border-color:var(--accent);
+      box-shadow:0 0 0 3px rgba(49,87,200,.14);
+    }
+
+    input.invalid, select.invalid {
+      border-color:var(--bad);
+      background:var(--bad-bg);
+    }
+
+    .btn {
+      min-height:46px;
+      padding:11px 16px;
+      border-radius:10px;
+      border:0;
+      font-weight:700;
+      cursor:pointer;
+    }
+
+    .btn-primary { background:var(--accent); color:white; }
+    .btn-secondary { background:#edf1f7; color:#263244; border:1px solid #cbd3df; }
+    .btn-danger { background:#fff1f0; color:var(--bad); border:1px solid #efb8b3; }
+    .btn:disabled { opacity:.5; cursor:not-allowed; }
+
+    .status-row {
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px 18px;
+      margin-top:16px;
+      color:var(--muted);
+      font-size:.94rem;
+    }
+
+    .save-status { color:var(--good); font-weight:700; }
+
+    .card {
+      margin-top:20px;
+      overflow:hidden;
+    }
+
+    .card-head {
+      padding:20px 22px 13px;
+    }
+
+    .card-head p { margin:4px 0 0; }
+
+    .table-wrap {
+      overflow:auto;
+      max-height:650px;
+      border-top:1px solid var(--border);
+    }
+
+    table {
+      width:100%;
+      min-width:1410px;
+      border-collapse:separate;
+      border-spacing:0;
+    }
+
+    thead th {
+      position:sticky;
+      z-index:4;
+      padding:10px 8px;
+      text-align:left;
+      white-space:nowrap;
+      background:#f9fafc;
+      border-bottom:1px solid var(--border);
+      font-size:.9rem;
+    }
+
+    thead tr.group th {
+      top:0;
+      text-align:center;
+      background:#eef2ff;
+      color:#273c87;
+    }
+
+    thead tr.labels th { top:39px; }
+
+    th.rownum, td.rownum {
+      position:sticky;
+      left:0;
+      z-index:3;
+      width:46px;
+      min-width:46px;
+      text-align:center;
+      font-weight:700;
+      background:#fafbfc;
+      border-right:1px solid var(--border);
+    }
+
+    thead th.rownum { z-index:6; background:#eef2ff; }
+
+    tbody td {
+      padding:8px;
+      vertical-align:top;
+      background:white;
+      border-bottom:1px solid #e8ecf2;
+    }
+
+    tbody tr.row-error td { background:#fff7f6; }
+    tbody tr.row-error td.rownum { background:#ffe5e1; color:var(--bad); }
+    tbody tr.row-complete td { background:#fbfffc; }
+    tbody tr.row-complete td.rownum { background:#edf9f0; color:var(--good); }
+
+    .item-input {
+      min-width:230px;
+      min-height:46px;
+      max-height:92px;
+      resize:none;
+      overflow-y:auto;
+      line-height:1.25;
+      white-space:pre-wrap;
+      overflow-wrap:anywhere;
+    }
+
+    .field-error {
+      min-height:18px;
+      margin-top:3px;
+      color:var(--bad);
+      font-size:.76rem;
+    }
+
+    .unit-price {
+      min-height:18px;
+      margin-top:3px;
+      color:var(--muted);
+      font-size:.77rem;
+      white-space:nowrap;
+    }
+
+    .insights { padding:0 22px 22px; }
+
+    .metric-grid {
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:14px;
+      margin-bottom:18px;
+    }
+
+    .metric {
+      min-height:112px;
+      padding:16px;
+      background:#fbfcfe;
+      border:1px solid var(--border);
+      border-radius:14px;
+    }
+
+    .metric-label { color:var(--muted); font-weight:700; font-size:.87rem; }
+    .metric-value { margin:5px 0 3px; font-size:1.4rem; font-weight:800; }
+    .metric-sub { color:var(--muted); font-size:.9rem; }
+
+    .facts {
+      display:grid;
+      gap:8px;
+    }
+
+    .fact {
+      padding:10px 12px;
+      background:#f7f9fc;
+      border-left:4px solid var(--accent);
+      border-radius:8px;
+    }
+
+    .charts {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+      margin-top:18px;
+    }
+
+    .chart-box {
+      min-height:300px;
+      padding:16px;
+      border:1px solid var(--border);
+      border-radius:14px;
+    }
+
+    .chart-box h3 { margin:0 0 12px; text-align:center; font-size:1rem; }
+    .chart-box canvas { max-height:240px; }
+
+    .submission {
+      display:grid;
+      grid-template-columns:1fr auto;
+      gap:16px;
+      align-items:center;
+      padding:20px 22px 24px;
+    }
+
+    .submission p { margin:4px 0 0; }
+
+    .pdf-message.error { color:var(--bad); font-weight:700; }
+    .pdf-message.ready { color:var(--good); font-weight:700; }
+
+    dialog {
+      width:calc(100% - 32px);
+      max-width:460px;
+      padding:0;
+      border:0;
+      border-radius:16px;
+      box-shadow:0 20px 60px rgba(0,0,0,.25);
+    }
+
+    dialog::backdrop { background:rgba(25,32,46,.48); }
+
+    .dialog-body { padding:22px; }
+    .dialog-body h3 { margin:0 0 8px; }
+    .dialog-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
+
+    @media (max-width:950px) {
+      .toolbar { grid-template-columns:1fr 1fr; }
+      .name-field { grid-column:1/-1; }
+      .metric-grid { grid-template-columns:1fr 1fr; }
+      .charts { grid-template-columns:1fr; }
+      .submission { grid-template-columns:1fr; }
+
+      .table-wrap {
+        overflow:visible;
+        max-height:none;
+        padding:0 14px 16px;
+        background:#f5f7fb;
+      }
+
+      table { min-width:0; border-collapse:separate; }
+      thead { display:none; }
+
+      tbody {
+        display:grid;
+        gap:14px;
+      }
+
+      tbody tr {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px 12px;
+        padding:14px;
+        background:#fff;
+        border:1px solid var(--border);
+        border-radius:14px;
+        box-shadow:0 3px 12px rgba(31,41,55,.06);
+      }
+
+      tbody tr.row-error {
+        border-color:#efb8b3;
+        background:#fff7f6;
+      }
+
+      tbody tr.row-complete {
+        border-color:#b8dfc5;
+        background:#fbfffc;
+      }
+
+      tbody td {
+        display:block;
+        padding:0;
+        border:0;
+        background:transparent !important;
+        min-width:0;
+      }
+
+      tbody td::before {
+        content:attr(data-label);
+        display:block;
+        margin:0 0 5px;
+        color:var(--muted);
+        font-size:.78rem;
+        font-weight:700;
+      }
+
+      th.rownum, td.rownum {
+        position:static;
+        grid-column:1/-1;
+        width:auto;
+        min-width:0;
+        padding-bottom:6px;
+        text-align:left;
+        border:0;
+        background:transparent !important;
+        color:var(--text) !important;
+        font-size:1rem;
+      }
+
+      td.rownum::before {
+        content:"Comparison";
+        display:inline;
+        margin-right:6px;
+        color:var(--muted);
+      }
+
+      .item-input { min-width:0; width:100%; }
+
+      tbody td[data-label="Generic Item"],
+      tbody td[data-label="Name Brand Item"],
+      tbody td[data-label="Shared Unit"] {
+        grid-column:1/-1;
+      }
+    }
+
+    @media (max-width:600px) {
+      .app { padding:14px 10px 36px; }
+      .hero { padding:18px; }
+      .toolbar, .metric-grid { grid-template-columns:1fr; }
+      .name-field { grid-column:auto; }
+
+      tbody tr { grid-template-columns:1fr; }
+
+      tbody td,
+      tbody td[data-label="Generic Item"],
+      tbody td[data-label="Name Brand Item"],
+      tbody td[data-label="Shared Unit"],
+      th.rownum, td.rownum {
+        grid-column:1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<main class="app">
+  <section class="hero">
+    <h1>Generic vs. Name Brand Consumer Challenge</h1>
+    <p class="muted">Compare at least 5 and up to 15 generic and name-brand products. Your results update automatically as you work.</p>
+
+    <div class="notice">
+      <strong>Compare the same kind of measurement.</strong> For each row, choose either <strong>count</strong> or <strong>oz</strong>. That unit applies to both products. The amounts may differ, and the app will calculate each product's unit price.
+    </div>
+
+    <div class="toolbar">
+      <div class="name-field">
+        <label for="studentName">Student Name</label>
+        <input id="studentName" type="text" maxlength="80" placeholder="First and last name">
+      </div>
+      <button id="exampleBtn" class="btn btn-secondary" type="button">Load Example</button>
+      <button id="clearBtn" class="btn btn-danger" type="button">Clear All</button>
+    </div>
+
+    <div class="status-row">
+      <span id="progressText">0 comparisons complete — at least 5 required; up to 15 allowed</span>
+      <span id="saveStatus" class="save-status">✓ Saved in local browser storage</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Product Comparisons</h2>
+      <p class="muted">Complete at least 5 and up to 15 comparisons. Blank rows are ignored. Partially completed or invalid rows are highlighted in red.</p>
+    </div>
+
+    <div class="table-wrap">
+      <table aria-label="Generic versus name brand product comparison table">
+        <thead>
+          <tr class="group">
+            <th class="rownum" rowspan="2">#</th>
+            <th colspan="4">Generic Product</th>
+            <th rowspan="2">Shared Unit</th>
+            <th colspan="4">Name Brand Product</th>
+          </tr>
+          <tr class="labels">
+            <th>Item</th>
+            <th>Amount</th>
+            <th>Price</th>
+            <th>Rating</th>
+            <th>Item</th>
+            <th>Amount</th>
+            <th>Price</th>
+            <th>Rating</th>
+          </tr>
+        </thead>
+        <tbody id="comparisonBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Your Results</h2>
+      <p class="muted">Only complete, valid rows are included.</p>
+    </div>
+
+    <div class="insights">
+      <div class="metric-grid">
+        <div class="metric">
+          <div class="metric-label">Overall Cost Difference</div>
+          <div id="savingsValue" class="metric-value">$0.00</div>
+          <div id="savingsSub" class="metric-sub">Add a complete comparison to begin.</div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">Average Ratings</div>
+          <div id="ratingValue" class="metric-value">—</div>
+          <div id="ratingSub" class="metric-sub">Generic vs. Name Brand</div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">Best Generic Value</div>
+          <div id="biggestValue" class="metric-value">—</div>
+          <div id="biggestSub" class="metric-sub">No complete comparisons yet.</div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">Closest Rating Match</div>
+          <div id="closestValue" class="metric-value">—</div>
+          <div id="closestSub" class="metric-sub">No complete comparisons yet.</div>
+        </div>
+      </div>
+
+      <div id="factsList" class="facts">
+        <div class="fact">Complete at least one comparison to see your findings.</div>
+      </div>
+
+      <div class="charts">
+        <div class="chart-box">
+          <h3>Total Package Cost</h3>
+          <canvas id="costChart"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>Average Rating</h3>
+          <canvas id="ratingChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="submission">
+      <div>
+        <h2>Ready to Submit?</h2>
+        <p class="muted">Complete at least 5 and up to 15 comparisons, generate a PDF, then upload it to Canvas.</p>
+        <p id="pdfMessage" class="pdf-message"></p>
+      </div>
+      <button id="pdfBtn" class="btn btn-primary" type="button" disabled>Generate PDF</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="clearDialog">
+  <div class="dialog-body">
+    <h3>Clear all work?</h3>
+    <p class="muted">Are you sure you want to do this? This erases the student name and all product comparisons saved in this browser.</p>
+    <div class="dialog-actions">
+      <button id="cancelClear" class="btn btn-secondary" type="button">Cancel</button>
+      <button id="confirmClear" class="btn btn-danger" type="button">Yes, Clear Everything</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  const ROW_COUNT = 15;
+  const MIN_COMPARISONS = 5;
+  const STORAGE_KEY = "genericVsBrandConsumerChallenge_v3";
+
+  const fields = [
+    "genericItem",
+    "genericAmount",
+    "genericPrice",
+    "genericRating",
+    "unit",
+    "brandItem",
+    "brandAmount",
+    "brandPrice",
+    "brandRating"
+  ];
+
+  const body = document.getElementById("comparisonBody");
+  const studentName = document.getElementById("studentName");
+  const progressText = document.getElementById("progressText");
+  const saveStatus = document.getElementById("saveStatus");
+  const pdfBtn = document.getElementById("pdfBtn");
+  const pdfMessage = document.getElementById("pdfMessage");
+  const clearDialog = document.getElementById("clearDialog");
+
+  let costChart = null;
+  let ratingChart = null;
+
+  function labelFor(field) {
+    return {
+      genericItem: "Generic item",
+      genericAmount: "Generic amount",
+      genericPrice: "Generic price",
+      genericRating: "Generic rating",
+      unit: "Shared unit",
+      brandItem: "Name brand item",
+      brandAmount: "Name brand amount",
+      brandPrice: "Name brand price",
+      brandRating: "Name brand rating"
+    }[field];
+  }
+
+  function makeControl(row, field) {
+    let control;
+
+    if (field === "unit") {
+      control = document.createElement("select");
+      control.innerHTML = `
+        <option value="">Choose</option>
+        <option value="count">count</option>
+        <option value="oz">oz</option>
+      `;
+    } else {
+      control = field.endsWith("Item")
+        ? document.createElement("textarea")
+        : document.createElement("input");
+
+      if (field.endsWith("Item")) {
+        control.rows = 1;
+        control.maxLength = 160;
+        control.placeholder = "Product name";
+        control.className = "item-input";
+      } else if (field.endsWith("Amount")) {
+        control.type = "number";
+        control.min = "0";
+        control.step = "0.01";
+        control.placeholder = "Amount";
+      } else if (field.endsWith("Price")) {
+        control.type = "number";
+        control.min = "0";
+        control.step = "0.01";
+        control.placeholder = "0.00";
+      } else if (field.endsWith("Rating")) {
+        control.type = "number";
+        control.min = "0";
+        control.max = "5";
+        control.step = "0.01";
+        control.placeholder = "0–5";
+      }
+    }
+
+    control.dataset.row = String(row);
+    control.dataset.field = field;
+    control.setAttribute("aria-label", `${labelFor(field)}, row ${row + 1}`);
+    control.addEventListener("input", handleInput);
+    control.addEventListener("change", handleInput);
+    if (control.tagName === "TEXTAREA") {
+      control.addEventListener("input", () => autoGrow(control));
+    }
+
+    return control;
+  }
+
+  function autoGrow(textarea) {
+    if (!textarea || textarea.tagName !== "TEXTAREA") return;
+    textarea.style.height = "auto";
+    textarea.style.height = Math.min(textarea.scrollHeight, 92) + "px";
+  }
+
+  function shortName(name, max = 34) {
+    const clean = String(name || "").trim();
+    return clean.length > max ? clean.slice(0, max - 1).trimEnd() + "…" : clean;
+  }
+
+  function createRows() {
+    for (let row = 0; row < ROW_COUNT; row++) {
+      const tr = document.createElement("tr");
+      tr.dataset.row = String(row);
+
+      const numberCell = document.createElement("td");
+      numberCell.className = "rownum";
+      numberCell.textContent = row + 1;
+      numberCell.dataset.label = "Comparison";
+      tr.appendChild(numberCell);
+
+      for (const field of fields) {
+        const td = document.createElement("td");
+        td.dataset.label = labelFor(field);
+        const control = makeControl(row, field);
+
+        const error = document.createElement("div");
+        error.className = "field-error";
+        error.id = `error-${row}-${field}`;
+
+        td.appendChild(control);
+        td.appendChild(error);
+
+        if (field === "genericPrice") {
+          const up = document.createElement("div");
+          up.className = "unit-price";
+          up.id = `unitprice-${row}-generic`;
+          td.appendChild(up);
+        }
+
+        if (field === "brandPrice") {
+          const up = document.createElement("div");
+          up.className = "unit-price";
+          up.id = `unitprice-${row}-brand`;
+          td.appendChild(up);
+        }
+
+        tr.appendChild(td);
+      }
+
+      body.appendChild(tr);
+    }
+  }
+
+  function getControl(row, field) {
+    return document.querySelector(`[data-row="${row}"][data-field="${field}"]`);
+  }
+
+  function getRowData(row) {
+    const data = {};
+    for (const field of fields) {
+      const control = getControl(row, field);
+      data[field] = control ? String(control.value).trim() : "";
+    }
+    return data;
+  }
+
+  function hasAnyData(data) {
+    return Object.values(data).some(value => value !== "");
+  }
+
+  function validateControl(control, showBlankError) {
+    const value = String(control.value).trim();
+    const field = control.dataset.field;
+    let message = "";
+
+    if (!value) {
+      if (showBlankError) message = "Required.";
+    } else if (field.endsWith("Amount")) {
+      const n = Number(value);
+      if (!Number.isFinite(n) || n <= 0 || n > 1000000) {
+        message = "Enter an amount above 0.";
+      }
+    } else if (field.endsWith("Price")) {
+      const n = Number(value);
+      if (!Number.isFinite(n) || n <= 0 || n > 1000000) {
+        message = "Enter a positive price.";
+      }
+    } else if (field.endsWith("Rating")) {
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0 || n > 5) {
+        message = "Enter 0 to 5.";
+      }
+    }
+
+    control.classList.toggle("invalid", Boolean(message));
+
+    const error = document.getElementById(
+      `error-${control.dataset.row}-${field}`
+    );
+    if (error) error.textContent = message;
+
+    return !message;
+  }
+
+  function updateUnitPriceLabels(row, data) {
+    const generic = document.getElementById(`unitprice-${row}-generic`);
+    const brand = document.getElementById(`unitprice-${row}-brand`);
+
+    const unit = data.unit;
+    const gAmount = Number(data.genericAmount);
+    const bAmount = Number(data.brandAmount);
+    const gPrice = Number(data.genericPrice);
+    const bPrice = Number(data.brandPrice);
+
+    generic.textContent =
+      unit && gAmount > 0 && gPrice > 0
+        ? `${money(gPrice / gAmount)} per ${unit}`
+        : "";
+
+    brand.textContent =
+      unit && bAmount > 0 && bPrice > 0
+        ? `${money(bPrice / bAmount)} per ${unit}`
+        : "";
+  }
+
+  function validateRow(row, showBlankErrors = false) {
+    const data = getRowData(row);
+    const tr = document.querySelector(`tr[data-row="${row}"]`);
+
+    updateUnitPriceLabels(row, data);
+
+    if (!hasAnyData(data)) {
+      for (const field of fields) {
+        validateControl(getControl(row, field), false);
+      }
+      tr.classList.remove("row-error", "row-complete");
+      return { status: "blank", data };
+    }
+
+    let valid = true;
+
+    for (const field of fields) {
+      const control = getControl(row, field);
+      const shouldShowBlank = showBlankErrors || control.value !== "";
+      if (!validateControl(control, shouldShowBlank)) valid = false;
+    }
+
+    const allFilled = fields.every(field => data[field] !== "");
+    if (!allFilled) valid = false;
+
+    tr.classList.toggle("row-error", !valid);
+    tr.classList.toggle("row-complete", valid);
+
+    return { status: valid ? "complete" : "partial", data };
+  }
+
+  function collectRows(showBlankErrors = false) {
+    const complete = [];
+    const partial = [];
+    const blank = [];
+
+    for (let row = 0; row < ROW_COUNT; row++) {
+      const result = validateRow(row, showBlankErrors);
+      if (result.status === "complete") complete.push({ row, ...result.data });
+      else if (result.status === "partial") partial.push({ row, ...result.data });
+      else blank.push(row);
+    }
+
+    return { complete, partial, blank };
+  }
+
+  function money(value) {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD"
+    }).format(Number.isFinite(Number(value)) ? Number(value) : 0);
+  }
+
+  function calculateStats(rows) {
+    if (!rows.length) return null;
+
+    const enriched = rows.map(row => {
+      const genericPrice = Number(row.genericPrice);
+      const brandPrice = Number(row.brandPrice);
+      const genericAmount = Number(row.genericAmount);
+      const brandAmount = Number(row.brandAmount);
+
+      const genericUnitPrice = genericPrice / genericAmount;
+      const brandUnitPrice = brandPrice / brandAmount;
+
+      return {
+        ...row,
+        genericPrice,
+        brandPrice,
+        genericAmount,
+        brandAmount,
+        genericRatingNum: Number(row.genericRating),
+        brandRatingNum: Number(row.brandRating),
+        genericUnitPrice,
+        brandUnitPrice,
+        unitSavings: brandUnitPrice - genericUnitPrice,
+        ratingDifference: Math.abs(
+          Number(row.genericRating) - Number(row.brandRating)
+        )
+      };
+    });
+
+    const genericTotal = enriched.reduce((s, r) => s + r.genericPrice, 0);
+    const brandTotal = enriched.reduce((s, r) => s + r.brandPrice, 0);
+    const difference = brandTotal - genericTotal;
+    const percentSavings = brandTotal > 0 ? (difference / brandTotal) * 100 : 0;
+
+    const genericAvg = enriched.reduce((s, r) => s + r.genericRatingNum, 0) / enriched.length;
+    const brandAvg = enriched.reduce((s, r) => s + r.brandRatingNum, 0) / enriched.length;
+
+    const maxUnitSavings = Math.max(...enriched.map(r => r.unitSavings));
+    const biggest = enriched.filter(
+      r => Math.abs(r.unitSavings - maxUnitSavings) < 0.000001
+    );
+
+    const minRatingDifference = Math.min(
+      ...enriched.map(r => r.ratingDifference)
+    );
+    const closest = enriched.filter(
+      r => Math.abs(r.ratingDifference - minRatingDifference) < 0.000001
+    );
+
+    return {
+      enriched,
+      genericTotal,
+      brandTotal,
+      difference,
+      percentSavings,
+      genericAvg,
+      brandAvg,
+      biggest,
+      maxUnitSavings,
+      closest,
+      minRatingDifference,
+      lowerGenericPackageCount: enriched.filter(r => r.genericPrice < r.brandPrice).length,
+      lowerGenericUnitCount: enriched.filter(r => r.genericUnitPrice < r.brandUnitPrice).length,
+      equalOrHigherGenericRatingCount: enriched.filter(
+        r => r.genericRatingNum >= r.brandRatingNum
+      ).length,
+      withinHalfStarCount: enriched.filter(r => r.ratingDifference <= 0.5).length,
+      genericHigherRatingCount: enriched.filter(
+        r => r.genericRatingNum > r.brandRatingNum
+      ).length,
+      averagePackageDifference: difference / enriched.length
+    };
+  }
+
+  function buildFacts(stats) {
+    if (!stats) {
+      return ["Complete at least one comparison to see your findings."];
+    }
+
+    const count = stats.enriched.length;
+    const facts = [
+      `${stats.lowerGenericUnitCount} of ${count} generic products had a lower unit price.`,
+      `${stats.genericHigherRatingCount} of ${count} generic products were rated higher than the name brand.`,
+      `${stats.withinHalfStarCount} of ${count} generic products were within 0.5 stars of the name brand.`
+    ];
+
+    if (stats.averagePackageDifference > 0.005) {
+      facts.push(`On average, the name-brand package cost ${money(stats.averagePackageDifference)} more per comparison.`);
+    } else if (stats.averagePackageDifference < -0.005) {
+      facts.push(`On average, the generic package cost ${money(Math.abs(stats.averagePackageDifference))} more per comparison.`);
+    } else {
+      facts.push("Average package prices were about the same.");
+    }
+
+    return facts;
+  }
+
+  function updateDashboard() {
+    const { complete, partial } = collectRows(false);
+    const stats = calculateStats(complete);
+    const completed = complete.length;
+    const nameOK = studentName.value.trim().length > 0;
+
+    progressText.textContent = `${completed} comparisons complete — at least ${MIN_COMPARISONS} required; up to ${ROW_COUNT} allowed`;
+
+    const canGenerate = nameOK && completed >= MIN_COMPARISONS && partial.length === 0;
+    pdfBtn.disabled = !canGenerate;
+
+    pdfMessage.className = "pdf-message";
+
+    if (!nameOK) {
+      pdfMessage.textContent = "Enter your name before generating the PDF.";
+    } else if (completed < MIN_COMPARISONS) {
+      pdfMessage.textContent = `Complete at least ${MIN_COMPARISONS} and up to ${ROW_COUNT} product comparisons. You need ${MIN_COMPARISONS - completed} more to generate the PDF.`;
+    } else if (partial.length > 0) {
+      const rows = partial.map(r => r.row + 1).join(", ");
+      pdfMessage.textContent = `Fix or clear incomplete row${partial.length > 1 ? "s" : ""}: ${rows}.`;
+      pdfMessage.classList.add("error");
+    } else {
+      pdfMessage.textContent = `✓ ${completed} comparison${completed === 1 ? "" : "s"} complete — PDF ready.`;
+      pdfMessage.classList.add("ready");
+    }
+
+    if (!stats) {
+      document.getElementById("savingsValue").textContent = "$0.00";
+      document.getElementById("savingsSub").textContent = "Add a complete comparison to begin.";
+      document.getElementById("ratingValue").textContent = "—";
+      document.getElementById("ratingSub").textContent = "Generic vs. Name Brand";
+      document.getElementById("biggestValue").textContent = "—";
+      document.getElementById("biggestSub").textContent = "No complete comparisons yet.";
+      document.getElementById("closestValue").textContent = "—";
+      document.getElementById("closestSub").textContent = "No complete comparisons yet.";
+    } else {
+      if (stats.difference > 0.005) {
+        document.getElementById("savingsValue").textContent = money(stats.difference);
+        document.getElementById("savingsSub").textContent =
+          `${stats.percentSavings.toFixed(1)}% lower generic cart total`;
+      } else if (stats.difference < -0.005) {
+        document.getElementById("savingsValue").textContent = money(Math.abs(stats.difference));
+        document.getElementById("savingsSub").textContent = "Name brand cart cost less overall";
+      } else {
+        document.getElementById("savingsValue").textContent = "$0.00";
+        document.getElementById("savingsSub").textContent = "Overall costs were about the same";
+      }
+
+      document.getElementById("ratingValue").textContent =
+        `${stats.genericAvg.toFixed(1)} ★ / ${stats.brandAvg.toFixed(1)} ★`;
+      document.getElementById("ratingSub").textContent =
+        "Generic average / Name brand average";
+
+      const biggestNames = stats.biggest
+        .map(r => shortName(r.genericItem || r.brandItem))
+        .join(", ");
+
+      document.getElementById("biggestValue").textContent = biggestNames || "—";
+
+      if (stats.maxUnitSavings > 0.000001) {
+        document.getElementById("biggestSub").textContent =
+          `${money(stats.maxUnitSavings)} less per ${stats.biggest[0].unit}`;
+      } else if (stats.maxUnitSavings < -0.000001) {
+        document.getElementById("biggestSub").textContent =
+          `Name brand was ${money(Math.abs(stats.maxUnitSavings))} less per ${stats.biggest[0].unit}`;
+      } else {
+        document.getElementById("biggestSub").textContent = "Same unit price";
+      }
+
+      const closestNames = stats.closest
+        .map(r => shortName(r.genericItem || r.brandItem))
+        .join(", ");
+
+      document.getElementById("closestValue").textContent = closestNames || "—";
+      document.getElementById("closestSub").textContent =
+        `${stats.minRatingDifference.toFixed(1)}-star difference`;
+    }
+
+    const factsList = document.getElementById("factsList");
+    factsList.innerHTML = "";
+
+    for (const fact of buildFacts(stats)) {
+      const div = document.createElement("div");
+      div.className = "fact";
+      div.textContent = fact;
+      factsList.appendChild(div);
+    }
+
+    updateCharts(stats);
+  }
+
+  function updateCharts(stats) {
+    if (costChart) {
+      costChart.destroy();
+      costChart = null;
+    }
+
+    if (ratingChart) {
+      ratingChart.destroy();
+      ratingChart = null;
+    }
+
+    const genericTotal = stats ? stats.genericTotal : 0;
+    const brandTotal = stats ? stats.brandTotal : 0;
+    const genericAvg = stats ? stats.genericAvg : 0;
+    const brandAvg = stats ? stats.brandAvg : 0;
+
+    if (typeof Chart === "undefined") return;
+
+    costChart = new Chart(document.getElementById("costChart"), {
+      type: "bar",
+      data: {
+        labels: ["Generic", "Name Brand"],
+        datasets: [{
+          data: [genericTotal, brandTotal],
+          backgroundColor: ["#5b78d6", "#9a6fd1"]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { callback: value => "$" + value }
+          }
+        }
+      }
+    });
+
+    ratingChart = new Chart(document.getElementById("ratingChart"), {
+      type: "bar",
+      data: {
+        labels: ["Generic", "Name Brand"],
+        datasets: [{
+          data: [genericAvg, brandAvg],
+          backgroundColor: ["#5b78d6", "#9a6fd1"]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 5,
+            ticks: { stepSize: 1 }
+          }
+        }
+      }
+    });
+  }
+
+  function saveData() {
+    const rows = [];
+
+    for (let row = 0; row < ROW_COUNT; row++) {
+      rows.push(getRowData(row));
+    }
+
+    const payload = {
+      studentName: studentName.value,
+      rows
+    };
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      saveStatus.textContent = "✓ Saved in local browser storage";
+      saveStatus.style.color = "";
+    } catch (error) {
+      saveStatus.textContent = "Local browser storage is unavailable";
+      saveStatus.style.color = "var(--bad)";
+      console.warn("Could not save local data:", error);
+    }
+  }
+
+  function loadData() {
+    let saved = null;
+
+    try {
+      saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    } catch (error) {
+      console.warn("Could not read saved data:", error);
+    }
+
+    if (!saved) return;
+
+    studentName.value = saved.studentName || "";
+
+    if (Array.isArray(saved.rows)) {
+      saved.rows.slice(0, ROW_COUNT).forEach((rowData, row) => {
+        for (const field of fields) {
+          const control = getControl(row, field);
+          if (control && rowData && rowData[field] !== undefined) {
+            control.value = rowData[field];
+            if (control.tagName === "TEXTAREA") autoGrow(control);
+          }
+        }
+      });
+    }
+  }
+
+  function handleInput() {
+    saveData();
+    updateDashboard();
+  }
+
+  function loadExample() {
+    const { blank } = collectRows(false);
+
+    if (!blank.length) {
+      pdfMessage.textContent = "All 15 rows already contain data.";
+      return;
+    }
+
+    const row = blank[0];
+
+    const example = {
+      genericItem: "Great Value Paper Towels",
+      genericAmount: "6",
+      genericPrice: "7.48",
+      genericRating: "4.4",
+      unit: "count",
+      brandItem: "Bounty Paper Towels",
+      brandAmount: "8",
+      brandPrice: "12.97",
+      brandRating: "4.6"
+    };
+
+    for (const field of fields) {
+      const control = getControl(row, field);
+      control.value = example[field];
+      if (control.tagName === "TEXTAREA") autoGrow(control);
+    }
+
+    saveData();
+    updateDashboard();
+
+    const tr = document.querySelector(`tr[data-row="${row}"]`);
+    tr.scrollIntoView({ behavior: "smooth", block: "center" });
+    tr.animate(
+      [
+        { outline: "0 solid rgba(49,87,200,0)" },
+        { outline: "4px solid rgba(49,87,200,.25)" },
+        { outline: "0 solid rgba(49,87,200,0)" }
+      ],
+      { duration: 1200 }
+    );
+  }
+
+  function clearAll() {
+    studentName.value = "";
+
+    for (let row = 0; row < ROW_COUNT; row++) {
+      for (const field of fields) {
+        const control = getControl(row, field);
+        control.value = "";
+        control.classList.remove("invalid");
+        if (control.tagName === "TEXTAREA") control.style.height = "";
+
+        const error = document.getElementById(`error-${row}-${field}`);
+        if (error) error.textContent = "";
+      }
+
+      document.getElementById(`unitprice-${row}-generic`).textContent = "";
+      document.getElementById(`unitprice-${row}-brand`).textContent = "";
+
+      const tr = document.querySelector(`tr[data-row="${row}"]`);
+      tr.classList.remove("row-error", "row-complete");
+    }
+
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (error) {
+      console.warn("Could not clear local data:", error);
+    }
+
+    clearDialog.close();
+    saveStatus.textContent = "Local browser storage cleared";
+    updateDashboard();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function sanitizeFilename(name) {
+    return (
+      name
+        .trim()
+        .replace(/[^a-zA-Z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 50) || "Student"
+    );
+  }
+
+  function chartImage(chart) {
+    if (!chart) return null;
+    try {
+      return chart.toBase64Image("image/png", 1);
+    } catch {
+      return null;
+    }
+  }
+
+  function addFooters(doc) {
+    const pages = doc.internal.getNumberOfPages();
+
+    for (let page = 1; page <= pages; page++) {
+      doc.setPage(page);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(110);
+      doc.text(
+        `Generic vs. Name Brand Consumer Challenge • Page ${page} of ${pages}`,
+        139.7,
+        208,
+        { align: "center" }
+      );
+    }
+  }
+
+  function showFirstProblem(partialRows) {
+    if (!partialRows.length) return;
+
+    const first = partialRows[0].row;
+    const tr = document.querySelector(`tr[data-row="${first}"]`);
+    tr.scrollIntoView({ behavior: "smooth", block: "center" });
+    tr.animate(
+      [
+        { outline: "0 solid rgba(180,35,24,0)" },
+        { outline: "5px solid rgba(180,35,24,.28)" },
+        { outline: "0 solid rgba(180,35,24,0)" }
+      ],
+      { duration: 1400 }
+    );
+  }
+
+  function generatePDF() {
+    const result = collectRows(true);
+    const rows = result.complete;
+    const name = studentName.value.trim();
+
+    updateDashboard();
+
+    if (!name) {
+      studentName.focus();
+      return;
+    }
+
+    if (rows.length < MIN_COMPARISONS || result.partial.length) {
+      showFirstProblem(result.partial);
+      return;
+    }
+
+    if (
+      !window.jspdf ||
+      !window.jspdf.jsPDF ||
+      typeof window.jspdf.jsPDF !== "function"
+    ) {
+      pdfMessage.textContent = "PDF tools did not load. Check the internet connection and refresh the page.";
+      pdfMessage.className = "pdf-message error";
+      return;
+    }
+
+    const stats = calculateStats(rows);
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({
+      orientation: "landscape",
+      unit: "mm",
+      format: "letter"
+    });
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.setTextColor(30);
+    doc.text("Generic vs. Name Brand Consumer Challenge", 14, 16);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text(`Student: ${name}`, 14, 23);
+    doc.text(`Date: ${new Date().toLocaleDateString()}`, 14, 29);
+    doc.text(`Comparisons Completed: ${rows.length} of ${ROW_COUNT}`, 92, 23);
+
+    const tableRows = stats.enriched.map((r, index) => [
+      index + 1,
+      r.genericItem,
+      r.genericAmount,
+      r.unit,
+      money(r.genericPrice),
+      `${money(r.genericUnitPrice)}/${r.unit}`,
+      r.genericRatingNum.toFixed(2),
+      r.brandItem,
+      r.brandAmount,
+      money(r.brandPrice),
+      `${money(r.brandUnitPrice)}/${r.unit}`,
+      r.brandRatingNum.toFixed(2)
+    ]);
+
+    doc.autoTable({
+      startY: 35,
+      head: [[
+        "#",
+        "Generic Item",
+        "Amount",
+        "Unit",
+        "Price",
+        "Unit Price",
+        "Rating",
+        "Name Brand Item",
+        "Amount",
+        "Price",
+        "Unit Price",
+        "Rating"
+      ]],
+      body: tableRows,
+      theme: "grid",
+      styles: {
+        fontSize: 7,
+        cellPadding: 1.7,
+        overflow: "linebreak",
+        valign: "middle"
+      },
+      headStyles: { fillColor: [49,87,200] },
+      columnStyles: {
+        0: { cellWidth: 7, halign: "center" },
+        1: { cellWidth: 39 },
+        2: { cellWidth: 13, halign: "right" },
+        3: { cellWidth: 14, halign: "center" },
+        4: { cellWidth: 17, halign: "right" },
+        5: { cellWidth: 21, halign: "right" },
+        6: { cellWidth: 14, halign: "center" },
+        7: { cellWidth: 39 },
+        8: { cellWidth: 13, halign: "right" },
+        9: { cellWidth: 17, halign: "right" },
+        10: { cellWidth: 21, halign: "right" },
+        11: { cellWidth: 14, halign: "center" }
+      },
+      margin: { left: 14, right: 14 }
+    });
+
+    let y = doc.lastAutoTable.finalY + 8;
+
+    if (y > 155) {
+      doc.addPage();
+      y = 16;
+    }
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.text("Summary Statistics", 14, y);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+
+    const summary = [
+      `Total Generic Cost: ${money(stats.genericTotal)}`,
+      `Total Name Brand Cost: ${money(stats.brandTotal)}`,
+      stats.difference >= 0
+        ? `Total Savings: ${money(stats.difference)}`
+        : `Additional Generic Cost: ${money(Math.abs(stats.difference))}`,
+      stats.difference >= 0
+        ? `Percent Savings: ${stats.percentSavings.toFixed(1)}%`
+        : "Percent Savings: 0.0% (name brand cart cost less)",
+      `Average Generic Rating: ${stats.genericAvg.toFixed(2)} / 5`,
+      `Average Name Brand Rating: ${stats.brandAvg.toFixed(2)} / 5`,
+      stats.averagePackageDifference >= 0
+        ? `Average Name-Brand Package Difference: ${money(stats.averagePackageDifference)} more`
+        : `Average Generic Package Difference: ${money(Math.abs(stats.averagePackageDifference))} more`
+    ];
+
+    let sy = y + 7;
+    summary.forEach(line => {
+      doc.text(line, 14, sy);
+      sy += 5.5;
+    });
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.text("Key Findings", 100, y);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+
+    const biggestNames = stats.biggest.map(r => r.genericItem).join(", ");
+    const closestNames = stats.closest.map(r => r.genericItem).join(", ");
+
+    const findings = [
+      stats.maxUnitSavings >= 0
+        ? `Biggest unit-price savings: ${biggestNames} (${money(stats.maxUnitSavings)} per ${stats.biggest[0].unit})`
+        : `Best name-brand unit price: ${biggestNames} (${money(Math.abs(stats.maxUnitSavings))} less per ${stats.biggest[0].unit})`,
+      `Closest rating match: ${closestNames} (${stats.minRatingDifference.toFixed(1)}-star difference)`,
+      ...buildFacts(stats)
+    ];
+
+    let fy = y + 7;
+    findings.forEach(line => {
+      const wrapped = doc.splitTextToSize(line, 105);
+      doc.text(wrapped, 100, fy);
+      fy += wrapped.length * 4.6 + 1.4;
+    });
+
+    const chartY = Math.max(sy, fy) + 7;
+
+    if (chartY > 125) {
+      doc.addPage();
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13);
+      doc.text("Visual Comparison", 14, 16);
+
+      const costImage = chartImage(costChart);
+      const ratingImage = chartImage(ratingChart);
+
+      if (costImage) doc.addImage(costImage, "PNG", 14, 23, 115, 70);
+      if (ratingImage) doc.addImage(ratingImage, "PNG", 145, 23, 115, 70);
+    } else {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13);
+      doc.text("Visual Comparison", 14, chartY);
+
+      const costImage = chartImage(costChart);
+      const ratingImage = chartImage(ratingChart);
+
+      if (costImage) doc.addImage(costImage, "PNG", 14, chartY + 5, 115, 70);
+      if (ratingImage) doc.addImage(ratingImage, "PNG", 145, chartY + 5, 115, 70);
+    }
+
+    addFooters(doc);
+    doc.save(`GenericVsBrand_${sanitizeFilename(name)}.pdf`);
+  }
+
+  createRows();
+  loadData();
+  updateDashboard();
+
+  studentName.addEventListener("input", handleInput);
+  document.getElementById("exampleBtn").addEventListener("click", loadExample);
+  document.getElementById("clearBtn").addEventListener("click", () => clearDialog.showModal());
+  document.getElementById("cancelClear").addEventListener("click", () => clearDialog.close());
+  document.getElementById("confirmClear").addEventListener("click", clearAll);
+  document.getElementById("pdfBtn").addEventListener("click", generatePDF);
+
+  clearDialog.addEventListener("click", event => {
+    if (event.target === clearDialog) clearDialog.close();
+  });
+})();
+</script>
+</body>
+</html>
